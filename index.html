@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subset Sum — NP-Completeness & DP Explorer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a28;
+    --border: #2a2a40;
+    --accent: #00e5ff;
+    --accent2: #ff4dff;
+    --accent3: #ffe04d;
+    --green: #00ff9d;
+    --red: #ff4d6d;
+    --text: #e8e8f0;
+    --muted: #6b6b90;
+    --dp-true: #00ff9d;
+    --dp-false: #1a1a28;
+    --dp-active: #00e5ff;
+    --dp-path: #ff4dff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: -0.02em;
+  }
+  .logo span { color: var(--accent); }
+  .badge {
+    font-size: 0.65rem;
+    background: var(--accent);
+    color: #000;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-weight: 700;
+    margin-left: 10px;
+    letter-spacing: 0.08em;
+  }
+  .header-info {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  /* ── LAYOUT ── */
+  .app {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    height: calc(100vh - 61px);
+    overflow: hidden;
+  }
+
+  /* ── LEFT PANEL ── */
+  .left-panel {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .panel-section {
+    border-bottom: 1px solid var(--border);
+    padding: 18px;
+  }
+  .panel-section:last-child { border-bottom: none; }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  label { font-size: 0.72rem; color: var(--muted); display: block; margin-bottom: 4px; }
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    border-radius: 4px;
+    outline: none;
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: var(--accent); }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .preset-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    line-height: 1.4;
+  }
+  .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .preset-btn .preset-name { font-weight: 700; display: block; }
+
+  .speed-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .speed-label { font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .ctrl-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .ctrl-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .ctrl-btn:disabled { opacity: 0.35; cursor: default; }
+  .ctrl-btn.primary { border-color: var(--accent); color: var(--accent); }
+  .ctrl-btn.danger { border-color: var(--red); color: var(--red); }
+
+  .mode-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    padding: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    border: none;
+    background: none;
+    color: var(--muted);
+  }
+  .mode-tab.active { background: var(--accent); color: #000; font-weight: 700; }
+
+  .status-bar {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 0.72rem;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .status-dot.running { background: var(--accent); animation: pulse 1s infinite; }
+  .status-dot.done-yes { background: var(--green); }
+  .status-dot.done-no { background: var(--red); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .step-counter {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 6px;
+  }
+  .step-counter span { color: var(--accent); font-weight: 700; }
+
+  /* stats */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stat-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px;
+  }
+  .stat-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--accent);
+    display: block;
+  }
+  .stat-lbl { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* ── RIGHT PANEL ── */
+  .right-panel {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* tabs */
+  .tab-bar {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .tab-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    padding: 14px 20px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  .tab-content { display: none; flex: 1; padding: 24px; }
+  .tab-content.active { display: block; }
+
+  /* ── VISUALIZATION ── */
+  .viz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .viz-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  /* Input array display */
+  .array-display {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .arr-cell {
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .arr-cell .idx { position: absolute; top: 2px; left: 4px; font-size: 0.55rem; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .arr-cell.included { border-color: var(--green); background: rgba(0,255,157,0.12); color: var(--green); }
+  .arr-cell.excluded { border-color: var(--border); opacity: 0.4; }
+  .arr-cell.active-cell { border-color: var(--accent); background: rgba(0,229,255,0.1); }
+
+  /* Target display */
+  .target-display {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .target-label { font-size: 0.72rem; color: var(--muted); }
+  .target-val { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--accent3); }
+  .sum-val { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; }
+  .sum-match { color: var(--green); }
+  .sum-over { color: var(--red); }
+  .sum-under { color: var(--muted); }
+
+  /* DP Table */
+  .dp-container {
+    overflow-x: auto;
+    margin-bottom: 20px;
+  }
+  .dp-title {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: 'Space Mono', monospace;
+  }
+  table.dp-table {
+    border-collapse: separate;
+    border-spacing: 3px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+  }
+  .dp-table th {
+    background: var(--surface2);
+    padding: 4px 6px;
+    color: var(--muted);
+    font-weight: 400;
+    text-align: center;
+    border-radius: 3px;
+    min-width: 28px;
+  }
+  .dp-table th.row-header { color: var(--accent3); font-weight: 700; min-width: 60px; text-align: left; }
+  .dp-cell {
+    width: 28px;
+    height: 28px;
+    border-radius: 3px;
+    text-align: center;
+    vertical-align: middle;
+    font-weight: 700;
+    transition: background 0.3s, border 0.3s;
+    border: 2px solid transparent;
+    cursor: default;
+    padding: 0;
+  }
+  .dp-cell.dp-true { background: rgba(0,255,157,0.25); color: var(--green); }
+  .dp-cell.dp-false { background: var(--surface2); color: var(--muted); }
+  .dp-cell.dp-active { border-color: var(--accent); background: rgba(0,229,255,0.15); color: var(--accent); animation: cellPop 0.3s; }
+  .dp-cell.dp-path { border-color: var(--accent2); background: rgba(255,77,255,0.2); color: var(--accent2); }
+
+  @keyframes cellPop { 0%{transform:scale(1.3)} 100%{transform:scale(1)} }
+
+  /* Brute-force tree */
+  .bf-display {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    min-height: 120px;
+    margin-bottom: 16px;
+    font-size: 0.72rem;
+    overflow: auto;
+  }
+  .bf-node {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 3px;
+    margin: 2px;
+    border: 1px solid var(--border);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    transition: all 0.3s;
+  }
+  .bf-node.found { background: rgba(0,255,157,0.2); border-color: var(--green); color: var(--green); }
+  .bf-node.checked { background: var(--surface); border-color: var(--border); color: var(--muted); }
+  .bf-node.active { background: rgba(0,229,255,0.15); border-color: var(--accent); color: var(--accent); }
+
+  /* Step explanation */
+  .step-explain-wrap {
+    margin-bottom: 16px;
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .step-explain-label {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+  }
+  .step-explain {
+    background: rgba(0,229,255,0.06);
+    padding: 14px 16px;
+    font-size: 0.76rem;
+    line-height: 1.8;
+    min-height: 60px;
+    color: var(--text);
+  }
+  .step-explain .hl  { color: var(--accent);  font-weight: 700; }
+  .step-explain .hl2 { color: var(--accent3); font-weight: 700; }
+  .step-explain .hl3 { color: var(--green);   font-weight: 700; }
+
+  /* Comparison mode */
+  .comparison-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .compare-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+  }
+  .compare-box h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .compare-tag {
+    font-size: 0.6rem;
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-family: 'Space Mono', monospace;
+  }
+  .tag-bf { background: rgba(255,77,109,0.2); color: var(--red); border: 1px solid var(--red); }
+  .tag-dp { background: rgba(0,255,157,0.15); color: var(--green); border: 1px solid var(--green); }
+
+  /* Growth chart */
+  #growth-canvas {
+    width: 100%;
+    height: 200px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: block;
+    margin-bottom: 20px;
+  }
+
+  /* ── PSEUDOCODE ── */
+  .pseudo-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .pseudo-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .pseudo-header {
+    background: var(--bg);
+    padding: 10px 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pseudo-body {
+    padding: 14px;
+    font-size: 0.7rem;
+    line-height: 1.9;
+    counter-reset: line;
+  }
+  .pseudo-line {
+    display: flex;
+    gap: 10px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    transition: background 0.2s;
+    white-space: pre;
+  }
+  .pseudo-line.highlighted { background: rgba(0,229,255,0.15); }
+  .pseudo-line .ln { color: var(--muted); user-select: none; min-width: 18px; text-align: right; }
+  .pseudo-line .kw { color: var(--accent2); }
+  .pseudo-line .cm { color: var(--muted); font-style: italic; }
+  .pseudo-line .fn { color: var(--accent3); }
+  .pseudo-line .val { color: var(--green); }
+
+  /* ── NP-COMPLETENESS ── */
+  .np-section { max-width: 820px; }
+  .np-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .np-block h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .np-num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #000;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .np-block p, .np-block li {
+    font-size: 0.75rem;
+    line-height: 1.8;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .np-block ul { padding-left: 18px; }
+  .np-block .math {
+    font-family: 'Space Mono', monospace;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin: 10px 0;
+    font-size: 0.7rem;
+    color: var(--accent3);
+    overflow-x: auto;
+  }
+  .iff-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 10px 0;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .iff-box {
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 0.7rem;
+    text-align: center;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .iff-arrow { color: var(--accent2); font-size: 1.2rem; font-weight: 700; }
+
+  /* ── EDUCATIONAL ── */
+  .edu-section { max-width: 820px; }
+  .collapsible {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .collapsible-header {
+    padding: 14px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    user-select: none;
+    transition: background 0.2s;
+  }
+  .collapsible-header:hover { background: rgba(255,255,255,0.03); }
+  .collapsible-arrow { transition: transform 0.2s; font-size: 0.8rem; color: var(--muted); }
+  .collapsible-body {
+    display: none;
+    padding: 0 18px 16px;
+    font-size: 0.75rem;
+    line-height: 1.8;
+    color: var(--text);
+  }
+  .collapsible.open .collapsible-arrow { transform: rotate(90deg); }
+  .collapsible.open .collapsible-body { display: block; }
+  .key-concept {
+    background: var(--bg);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 4px 4px 0;
+    padding: 10px 14px;
+    margin: 10px 0;
+    font-size: 0.73rem;
+  }
+  .key-concept strong { color: var(--accent2); }
+
+  /* result banner */
+  .result-banner {
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+  .result-banner.yes { background: rgba(0,255,157,0.15); border: 1px solid var(--green); color: var(--green); display: flex; }
+  .result-banner.no { background: rgba(255,77,109,0.12); border: 1px solid var(--red); color: var(--red); display: flex; }
+  .result-banner .subset-list { font-family: 'Space Mono', monospace; font-size: 0.75rem; font-weight: 400; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* responsive note */
+  @media(max-width:900px){
+    .app { grid-template-columns: 1fr; height: auto; overflow: visible; }
+    .left-panel { max-height: 50vh; }
+    .comparison-grid, .pseudo-container { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <span class="logo"><span>SUBSET</span> SUM<span class="badge">NP-COMPLETE</span></span>
+  </div>
+  <div class="header-info">
+    BCS 309 — Algorithms I &nbsp;|&nbsp; Spring 2026<br>
+    Aysha Thasnim Ejaz &nbsp;·&nbsp; ID: 20220002458
+  </div>
+</header>
+
+<div class="app">
+  <!-- ── LEFT PANEL ── -->
+  <aside class="left-panel">
+
+    <div class="panel-section">
+      <div class="section-title">Input</div>
+      <label>Set S (comma-separated)</label>
+      <input type="text" id="setInput" value="3, 1, 4, 9, 2" placeholder="e.g. 3, 1, 4, 9">
+      <label>Target T</label>
+      <input type="number" id="targetInput" value="7" min="0">
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Presets</div>
+      <div class="preset-grid">
+        <button class="preset-btn" onclick="loadPreset(0)"><span class="preset-name">Simple</span>S={3,1,4,9,2} T=7</button>
+        <button class="preset-btn" onclick="loadPreset(1)"><span class="preset-name">No solution</span>S={3,7,11} T=6</button>
+        <button class="preset-btn" onclick="loadPreset(2)"><span class="preset-name">Edge: empty</span>S={5,3,8} T=0</button>
+        <button class="preset-btn" onclick="loadPreset(3)"><span class="preset-name">Large</span>S={1,2,4,8,16} T=11</button>
+        <button class="preset-btn" onclick="loadPreset(4)"><span class="preset-name">Single</span>S={7} T=7</button>
+        <button class="preset-btn" onclick="loadPreset(5)"><span class="preset-name">Dense</span>S={2,3,5,7,11} T=13</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Algorithm Mode</div>
+      <div class="mode-toggle">
+        <button class="mode-tab active" id="tab-dp" onclick="setMode('dp')">Dynamic Prog.</button>
+        <button class="mode-tab" id="tab-bf" onclick="setMode('bf')">Brute-Force</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Speed</div>
+      <div class="speed-row">
+        <span class="speed-label">Slow</span>
+        <input type="range" id="speedSlider" min="1" max="10" value="5">
+        <span class="speed-label">Fast</span>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Controls</div>
+      <div class="ctrl-grid">
+        <button class="ctrl-btn primary" onclick="buildSteps()" id="btn-build">⚡ Build</button>
+        <button class="ctrl-btn" onclick="stepForward()" id="btn-step">▶ Step</button>
+        <button class="ctrl-btn" onclick="playPause()" id="btn-play">▷ Play</button>
+      </div>
+      <div class="ctrl-grid">
+        <button class="ctrl-btn" onclick="stepBack()" id="btn-back">◀ Back</button>
+        <button class="ctrl-btn danger" onclick="resetAll()" id="btn-reset">↺ Reset</button>
+        <button class="ctrl-btn" onclick="jumpEnd()" id="btn-end">⏭ End</button>
+      </div>
+      <div class="status-bar">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-msg">Click ⚡ Build to start.</span>
+      </div>
+      <div class="step-counter">Step <span id="step-cur">0</span> / <span id="step-total">0</span></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">Live Statistics</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-val" id="stat-ops">0</span>
+          <span class="stat-lbl">Operations</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val" id="stat-subsets">0</span>
+          <span class="stat-lbl">Subsets Tried</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val" id="stat-n">0</span>
+          <span class="stat-lbl">n (set size)</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val" id="stat-t">0</span>
+          <span class="stat-lbl">Target T</span>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ── RIGHT PANEL ── -->
+  <main class="right-panel">
+
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('viz')">Visualization</button>
+      <button class="tab-btn" onclick="showTab('compare')">Comparison</button>
+      <button class="tab-btn" onclick="showTab('pseudo')">Pseudocode</button>
+      <button class="tab-btn" onclick="showTab('np')">NP-Completeness</button>
+      <button class="tab-btn" onclick="showTab('edu')">Learn</button>
+    </div>
+
+    <!-- VIZ TAB -->
+    <div class="tab-content active" id="tab-viz">
+
+      <div class="viz-header">
+        <div class="viz-title" id="viz-title">Dynamic Programming — Subset Sum</div>
+      </div>
+
+      <!-- Array -->
+      <div class="dp-title">INPUT SET S</div>
+      <div class="array-display" id="array-display"></div>
+
+      <!-- Target / current sum -->
+      <div class="target-display">
+        <span class="target-label">Target T =</span>
+        <span class="target-val" id="tgt-val">7</span>
+        <span style="color:var(--muted);margin:0 8px">|</span>
+        <span class="target-label">Current sum =</span>
+        <span class="sum-val" id="cur-sum">—</span>
+      </div>
+
+      <!-- Result banner -->
+      <div class="result-banner" id="result-banner">
+        <span id="result-icon">✓</span>
+        <span id="result-text">Solution found!</span>
+        <span class="subset-list" id="result-subset"></span>
+      </div>
+
+      <!-- Step explanation -->
+      <div class="step-explain-wrap">
+        <div class="step-explain-label">📋 Step Explanation</div>
+        <div class="step-explain" id="step-explain">
+          Configure your input and click <strong>⚡ Build</strong> to generate steps, then use the controls to explore the algorithm.
+        </div>
+      </div>
+
+      <!-- DP TABLE (shown in DP mode) -->
+      <div id="dp-view">
+        <div class="dp-title">DP TABLE — dp[i][s] = can we reach sum s using first i elements?</div>
+        <div class="dp-container">
+          <div id="dp-table-wrap"></div>
+        </div>
+      </div>
+
+      <!-- BF VIEW (shown in BF mode) -->
+      <div id="bf-view" style="display:none">
+        <div class="dp-title">BRUTE FORCE — All 2ⁿ Subsets</div>
+        <div class="bf-display" id="bf-display">
+          <span style="color:var(--muted);font-size:0.72rem">Subsets will appear here...</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- COMPARE TAB -->
+    <div class="tab-content" id="tab-compare">
+      <div class="viz-header">
+        <div class="viz-title">Side-by-Side Comparison</div>
+      </div>
+
+      <div class="comparison-grid">
+        <div class="compare-box">
+          <h3>Brute-Force <span class="compare-tag tag-bf">O(2ⁿ)</span></h3>
+          <div id="cmp-bf-stats" style="font-size:0.72rem;color:var(--muted);margin-bottom:10px">Run Build first to compare.</div>
+          <div id="cmp-bf-subsets" style="font-size:0.68rem;line-height:2;max-height:200px;overflow:auto"></div>
+        </div>
+        <div class="compare-box">
+          <h3>Dynamic Programming <span class="compare-tag tag-dp">O(n·T)</span></h3>
+          <div id="cmp-dp-stats" style="font-size:0.72rem;color:var(--muted);margin-bottom:10px">Run Build first to compare.</div>
+          <div id="cmp-dp-table" style="font-size:0.68rem;overflow:auto;max-height:200px"></div>
+        </div>
+      </div>
+
+      <div class="dp-title" style="margin-bottom:8px">OPERATION COUNT GROWTH — n = 1 to 16, T = 50</div>
+      <canvas id="growth-canvas"></canvas>
+
+      <div class="np-block" style="margin-top:0">
+        <h3><div class="np-num">!</div>Why DP doesn't contradict NP-completeness</h3>
+        <p>The DP algorithm runs in <strong>O(n · T)</strong> time — but this is <em>pseudo-polynomial</em>, not polynomial. The target T can be <strong>exponentially large</strong> in the number of bits used to represent it. For example, a 30-bit number can represent T ≈ 10⁹, making the DP table have ~10⁹ columns — infeasible in practice. True polynomial time would be O(n^k) for some fixed k, independent of T's value.</p>
+      </div>
+    </div>
+
+    <!-- PSEUDOCODE TAB -->
+    <div class="tab-content" id="tab-pseudo">
+      <div class="viz-header">
+        <div class="viz-title">Pseudocode with Live Highlighting</div>
+      </div>
+      <div class="pseudo-container">
+        <div class="pseudo-box">
+          <div class="pseudo-header">
+            <span class="compare-tag tag-dp">DP</span>
+            Dynamic Programming — O(n · T)
+          </div>
+          <div class="pseudo-body" id="pseudo-dp">
+            <div class="pseudo-line" id="dp-l1"><span class="ln">1</span><span><span class="kw">function</span> <span class="fn">subsetSumDP</span>(S, T):</span></div>
+            <div class="pseudo-line" id="dp-l2"><span class="ln">2</span><span>  n ← |S|</span></div>
+            <div class="pseudo-line" id="dp-l3"><span class="ln">3</span><span>  dp[0..n][0..T] ← <span class="val">false</span></span></div>
+            <div class="pseudo-line" id="dp-l4"><span class="ln">4</span><span>  <span class="cm">// Base: empty subset sums to 0</span></span></div>
+            <div class="pseudo-line" id="dp-l5"><span class="ln">5</span><span>  <span class="kw">for</span> i = 0 <span class="kw">to</span> n: dp[i][0] ← <span class="val">true</span></span></div>
+            <div class="pseudo-line" id="dp-l6"><span class="ln">6</span><span>  <span class="kw">for</span> i = 1 <span class="kw">to</span> n:  <span class="cm">// each element</span></span></div>
+            <div class="pseudo-line" id="dp-l7"><span class="ln">7</span><span>    <span class="kw">for</span> s = 0 <span class="kw">to</span> T:  <span class="cm">// each sum</span></span></div>
+            <div class="pseudo-line" id="dp-l8"><span class="ln">8</span><span>      <span class="cm">// Exclude element i</span></span></div>
+            <div class="pseudo-line" id="dp-l9"><span class="ln">9</span><span>      dp[i][s] ← dp[i-1][s]</span></div>
+            <div class="pseudo-line" id="dp-l10"><span class="ln">10</span><span>     <span class="kw">if</span> s ≥ S[i-1]:</span></div>
+            <div class="pseudo-line" id="dp-l11"><span class="ln">11</span><span>       <span class="cm">// Include element i</span></span></div>
+            <div class="pseudo-line" id="dp-l12"><span class="ln">12</span><span>       dp[i][s] ← dp[i][s] <span class="kw">OR</span> dp[i-1][s-S[i-1]]</span></div>
+            <div class="pseudo-line" id="dp-l13"><span class="ln">13</span><span>  <span class="kw">return</span> dp[n][T]  <span class="cm">// answer</span></span></div>
+          </div>
+        </div>
+        <div class="pseudo-box">
+          <div class="pseudo-header">
+            <span class="compare-tag tag-bf">BF</span>
+            Brute-Force — O(2ⁿ · n)
+          </div>
+          <div class="pseudo-body" id="pseudo-bf">
+            <div class="pseudo-line" id="bf-l1"><span class="ln">1</span><span><span class="kw">function</span> <span class="fn">subsetSumBF</span>(S, T):</span></div>
+            <div class="pseudo-line" id="bf-l2"><span class="ln">2</span><span>  n ← |S|</span></div>
+            <div class="pseudo-line" id="bf-l3"><span class="ln">3</span><span>  <span class="kw">for</span> mask = 0 <span class="kw">to</span> 2ⁿ - 1:</span></div>
+            <div class="pseudo-line" id="bf-l4"><span class="ln">4</span><span>    sum ← 0</span></div>
+            <div class="pseudo-line" id="bf-l5"><span class="ln">5</span><span>    <span class="kw">for</span> j = 0 <span class="kw">to</span> n-1:</span></div>
+            <div class="pseudo-line" id="bf-l6"><span class="ln">6</span><span>      <span class="kw">if</span> (mask >> j) & 1 == 1:</span></div>
+            <div class="pseudo-line" id="bf-l7"><span class="ln">7</span><span>        sum ← sum + S[j]</span></div>
+            <div class="pseudo-line" id="bf-l8"><span class="ln">8</span><span>    <span class="kw">if</span> sum == T:</span></div>
+            <div class="pseudo-line" id="bf-l9"><span class="ln">9</span><span>      <span class="kw">return</span> <span class="val">TRUE</span> (subset found)</span></div>
+            <div class="pseudo-line" id="bf-l10"><span class="ln">10</span><span>  <span class="kw">return</span> <span class="val">FALSE</span></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="step-explain" id="pseudo-explain" style="margin-top:16px">
+        Click <strong>⚡ Build</strong> and step through — the active pseudocode line will be highlighted above.
+      </div>
+    </div>
+
+    <!-- NP TAB -->
+    <div class="tab-content" id="tab-np">
+      <div class="np-section">
+        <div class="viz-header">
+          <div class="viz-title">NP-Completeness Proof — Subset Sum</div>
+        </div>
+
+        <div class="np-block">
+          <h3><div class="np-num">1</div>Step 1 — Subset Sum ∈ NP (Membership)</h3>
+          <p><strong>Certificate:</strong> A subset <em>C ⊆ S</em> is proposed as a witness.</p>
+          <p><strong>Verifier:</strong> Given the certificate, compute the sum of all elements in C and check whether it equals T. This requires O(n) additions — clearly polynomial time.</p>
+          <div class="math">
+            Verifier(S, T, C): &nbsp;&nbsp; return Σ{a ∈ C} a == T
+            Time: O(n)  →  Subset Sum ∈ NP  ✓
+          </div>
+        </div>
+
+        <div class="np-block">
+          <h3><div class="np-num">2</div>Step 2 — Reduction: 3-SAT →<sub>p</sub> Subset Sum</h3>
+          <p>We reduce from 3-SAT (known NP-complete). Given a 3-CNF formula φ with <em>n</em> variables and <em>m</em> clauses, we construct an instance of Subset Sum.</p>
+          <p><strong>Construction (Digit-Gadget):</strong> Represent numbers in base 10 with (n + m) digits.</p>
+          <ul>
+            <li>For each variable xᵢ, create two numbers <strong>vᵢ</strong> (literal xᵢ = true) and <strong>v'ᵢ</strong> (literal xᵢ = false). They have a <strong>1</strong> in digit i, and a <strong>1</strong> in digit n+j for each clause j that contains that literal.</li>
+            <li>For each clause cⱼ, add two slack numbers <strong>sⱼ</strong> and <strong>s'ⱼ</strong> with a <strong>1</strong> in digit n+j only.</li>
+            <li>Set target T so digit i = 1 (exactly one of xᵢ/x'ᵢ chosen) and digit n+j = 4 (each clause satisfied 1–3 times, padded with slack to exactly 4).</li>
+          </ul>
+          <div class="math">
+|S| = 2n + 2m numbers,  each with (n+m) digits
+Construction time: O(n·m)  →  polynomial  ✓
+          </div>
+        </div>
+
+        <div class="np-block">
+          <h3><div class="np-num">3</div>Forward Direction: 3-SAT YES ⇒ Subset Sum YES</h3>
+          <p>Suppose φ has a satisfying assignment α. We construct a subset of S that sums to T:</p>
+          <ul>
+            <li>For each variable xᵢ: include <strong>vᵢ</strong> if α(xᵢ) = true, else include <strong>v'ᵢ</strong>.</li>
+            <li>For each clause cⱼ: it is satisfied by 1, 2, or 3 literals. Add the appropriate slack numbers (sⱼ and/or s'ⱼ) so the digit n+j sums to exactly 4.</li>
+          </ul>
+          <p>By construction, digit i = 1 (exactly one literal chosen), digit n+j = 4 for all j. The total equals T. ✓</p>
+        </div>
+
+        <div class="np-block">
+          <h3><div class="np-num">4</div>Backward Direction: Subset Sum YES ⇒ 3-SAT YES</h3>
+          <p>Suppose a subset X ⊆ S sums to T. We recover a satisfying assignment:</p>
+          <ul>
+            <li>Since digit i of T is 1, exactly one of {vᵢ, v'ᵢ} is in X. Set α(xᵢ) = true if vᵢ ∈ X.</li>
+            <li>Since digit n+j of T is 4, and slack numbers contribute at most 2, at least one of {vᵢ, v'ᵢ} contributing to digit n+j must be in X. That literal satisfies clause cⱼ.</li>
+          </ul>
+          <p>Therefore φ is satisfied under α. ✓</p>
+        </div>
+
+        <div class="np-block">
+          <h3><div class="np-num">5</div>Conclusion & iff Diagram</h3>
+          <div class="iff-diagram">
+            <div class="iff-box">3-SAT formula φ<br><small>is satisfiable</small></div>
+            <div class="iff-arrow">⟺</div>
+            <div class="iff-box">Subset Sum f(φ)<br><small>has a solution</small></div>
+          </div>
+          <p>Since 3-SAT ≤<sub>p</sub> Subset Sum and Subset Sum ∈ NP, we conclude: <strong>Subset Sum is NP-complete.</strong></p>
+          <div class="math">
+3-SAT  ≤p  Subset Sum
+Subset Sum ∈ NP
+∴ Subset Sum is NP-complete  □
+          </div>
+          <p style="margin-top:8px"><strong>Why DP ≠ polynomial:</strong> The DP runs in O(n·T) — but T can be exponentially large in its bit-representation (e.g., T=2³⁰ ≈ 10⁹ needs only 30 bits). This is <em>pseudo-polynomial</em>, not truly polynomial, so it does not contradict NP-completeness.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- EDU TAB -->
+    <div class="tab-content" id="tab-edu">
+      <div class="edu-section">
+        <div class="viz-header">
+          <div class="viz-title">Learn — Concepts & Examples</div>
+        </div>
+
+        <div class="collapsible open">
+          <div class="collapsible-header" onclick="toggleCollapse(this)">
+            📘 What is Subset Sum? <span class="collapsible-arrow">▶</span>
+          </div>
+          <div class="collapsible-body">
+            <p>The Subset Sum problem asks: given a set S = {a₁, a₂, …, aₙ} of non-negative integers and a target value T, does there exist a subset of S whose elements sum to exactly T?</p>
+            <div class="key-concept"><strong>Decision version:</strong> Output YES or NO. (This is what NP-completeness is defined over.)</div>
+            <p>Applications: cryptography (knapsack-based encryption), resource allocation, financial planning, partition problems.</p>
+          </div>
+        </div>
+
+        <div class="collapsible open">
+          <div class="collapsible-header" onclick="toggleCollapse(this)">
+            🧮 Dynamic Programming — State, Recurrence & Base Cases <span class="collapsible-arrow">▶</span>
+          </div>
+          <div class="collapsible-body">
+            <p><strong>State:</strong> dp[i][s] = true if some subset of {S[0], …, S[i-1]} sums to exactly s.</p>
+            <p><strong>Base case:</strong> dp[i][0] = true for all i (empty subset sums to 0).</p>
+            <p><strong>Recurrence:</strong><br>
+            dp[i][s] = dp[i-1][s]  &nbsp;(exclude element i)<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;OR dp[i-1][s − S[i-1]]  &nbsp;if s ≥ S[i-1]  (include element i)</p>
+            <div class="key-concept"><strong>Answer:</strong> dp[n][T] — can we reach sum T using all n elements?</div>
+            <p><strong>Time complexity:</strong> O(n · T) — for each of n elements, we fill T+1 cells.</p>
+            <p><strong>Space complexity:</strong> O(n · T) — the full DP table. Optimisable to O(T) with 1D array.</p>
+            <div class="key-concept"><strong>Pseudo-polynomial:</strong> O(n·T) is polynomial in T's <em>value</em>, but T can need only log₂(T) bits. If T = 2³⁰, that's ~10⁹ operations — intractable despite the "polynomial" label.</div>
+          </div>
+        </div>
+
+        <div class="collapsible">
+          <div class="collapsible-header" onclick="toggleCollapse(this)">
+            🔨 Brute-Force — Enumerate All Subsets <span class="collapsible-arrow">▶</span>
+          </div>
+          <div class="collapsible-body">
+            <p>Try every possible subset of S. A set of n elements has 2ⁿ subsets. For each subset, compute its sum and check if it equals T.</p>
+            <p><strong>Feasibility:</strong> n=20 → ~10⁶ subsets (fast); n=30 → ~10⁹ (slow); n=60 → ~10¹⁸ (impossible).</p>
+            <div class="key-concept"><strong>When to use:</strong> Brute force is correct and simple. Only feasible for small n (≤ 20). Use it to verify DP results or when correctness guarantees are required at small scale.</div>
+          </div>
+        </div>
+
+        <div class="collapsible">
+          <div class="collapsible-header" onclick="toggleCollapse(this)">
+            📐 Worked Example — S={3,1,4}, T=5 <span class="collapsible-arrow">▶</span>
+          </div>
+          <div class="collapsible-body">
+            <p>We want to know: can any subset of {3, 1, 4} sum to 5?</p>
+            <p>Brute-force: {3,1,4} → 8 subsets: {}, {3}, {1}, {4}, {3,1}, {3,4}, {1,4}, {3,1,4}<br>
+            Sums: 0, 3, 1, 4, 4, 7, 5★, 8 → <strong>YES: {1,4} = 5</strong></p>
+            <p>DP table fill (rows = elements added, columns = sums 0–5):</p>
+            <div style="overflow-x:auto;font-size:0.7rem;line-height:2">
+              <table style="border-collapse:collapse;font-family:'Space Mono',monospace">
+                <tr><th style="padding:4px 8px;color:var(--muted)"></th><th style="padding:4px 8px;color:var(--muted)">s=0</th><th style="padding:4px 8px;color:var(--muted)">s=1</th><th style="padding:4px 8px;color:var(--muted)">s=2</th><th style="padding:4px 8px;color:var(--muted)">s=3</th><th style="padding:4px 8px;color:var(--muted)">s=4</th><th style="padding:4px 8px;color:var(--muted)">s=5</th></tr>
+                <tr><td style="padding:4px 8px;color:var(--accent3)">i=0 ({})</td><td style="padding:4px 8px;color:var(--green)">T</td><td style="padding:4px 8px;color:var(--muted)">F</td><td style="padding:4px 8px;color:var(--muted)">F</td><td style="padding:4px 8px;color:var(--muted)">F</td><td style="padding:4px 8px;color:var(--muted)">F</td><td style="padding:4px 8px;color:var(--muted)">F</td></tr>
+                <tr><td style="padding:4px 8px;color:var(--accent3)">i=1 (+3)</td><td style="padding:4px 8px;color:var(--green)">T</td><td style="padding:4px 8px;color:var(--muted)">F</td><td style="padding:4px 8px;color:var(--muted)">F</td><td style="padding:4px 8px;color:var(--green)">T</td><td style="padding:4px 8px;color:var(--muted)">F</td><td style="padding:4px 8px;color:var(--muted)">F</td></tr>
+                <tr><td style="padding:4px 8px;color:var(--accent3)">i=2 (+1)</td><td style="padding:4px 8px;color:var(--green)">T</td><td style="padding:4px 8px;color:var(--green)">T</td><td style="padding:4px 8px;color:var(--muted)">F</td><td style="padding:4px 8px;color:var(--green)">T</td><td style="padding:4px 8px;color:var(--green)">T</td><td style="padding:4px 8px;color:var(--muted)">F</td></tr>
+                <tr><td style="padding:4px 8px;color:var(--accent3)">i=3 (+4)</td><td style="padding:4px 8px;color:var(--green)">T</td><td style="padding:4px 8px;color:var(--green)">T</td><td style="padding:4px 8px;color:var(--muted)">F</td><td style="padding:4px 8px;color:var(--green)">T</td><td style="padding:4px 8px;color:var(--green)">T</td><td style="padding:4px 8px;color:var(--accent2)" style="font-weight:700">T★</td></tr>
+              </table>
+            </div>
+            <p style="margin-top:8px">dp[3][5] = <strong style="color:var(--green)">TRUE</strong> → Solution exists! Traceback gives subset {1, 4}.</p>
+          </div>
+        </div>
+
+        <div class="collapsible">
+          <div class="collapsible-header" onclick="toggleCollapse(this)">
+            ⚖️ Tractable Subclass & Failure Outside It <span class="collapsible-arrow">▶</span>
+          </div>
+          <div class="collapsible-body">
+            <p>DP is practical when T is <strong>small relative to n</strong>. Concretely, for n ≤ 30 and T ≤ 10,000 it's fast.</p>
+            <div class="key-concept"><strong>Tractable subclass:</strong> When T = O(n²) or any polynomial in n, the DP runs in truly polynomial time.</div>
+            <p><strong>Failure outside the subclass:</strong> If T = 2ⁿ (exponentially large), the DP table has 2ⁿ columns — infeasible. Example: n=60, T=2⁶⁰ → DP would need ~10¹⁸ cells. Impossible.</p>
+            <p>This is exactly why DP's efficiency doesn't contradict NP-completeness: hard instances simply have large T values.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ── STATE ──
+let S = [], T = 0;
+let mode = 'dp'; // 'dp' or 'bf'
+let steps = [];
+let curStep = -1;
+let playing = false;
+let playTimer = null;
+
+const PRESETS = [
+  { set: [3,1,4,9,2], t: 7 },
+  { set: [3,7,11], t: 6 },
+  { set: [5,3,8], t: 0 },
+  { set: [1,2,4,8,16], t: 11 },
+  { set: [7], t: 7 },
+  { set: [2,3,5,7,11], t: 13 },
+];
+
+// ── INIT ──
+window.onload = () => {
+  renderArrayDisplay();
+  updateStats();
+  drawGrowthChart();
+};
+
+function loadPreset(i) {
+  document.getElementById('setInput').value = PRESETS[i].set.join(', ');
+  document.getElementById('targetInput').value = PRESETS[i].t;
+  resetAll();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('tab-dp').classList.toggle('active', m === 'dp');
+  document.getElementById('tab-bf').classList.toggle('active', m === 'bf');
+  document.getElementById('dp-view').style.display = m === 'dp' ? '' : 'none';
+  document.getElementById('bf-view').style.display = m === 'bf' ? '' : 'none';
+  document.getElementById('viz-title').textContent = m === 'dp'
+    ? 'Dynamic Programming — Subset Sum'
+    : 'Brute-Force — Subset Sum (Enumerate 2ⁿ Subsets)';
+  resetAll();
+}
+
+function parseInput() {
+  S = document.getElementById('setInput').value.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x));
+  T = parseInt(document.getElementById('targetInput').value) || 0;
+}
+
+function showTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  const idx = ['viz','compare','pseudo','np','edu'].indexOf(name);
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ── ARRAY DISPLAY ──
+function renderArrayDisplay(highlight = {}) {
+  const d = document.getElementById('array-display');
+  d.innerHTML = '';
+  S.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'arr-cell';
+    if (highlight.included && highlight.included.includes(i)) cell.classList.add('included');
+    else if (highlight.excluded && highlight.excluded.includes(i)) cell.classList.add('excluded');
+    else if (highlight.active === i) cell.classList.add('active-cell');
+    cell.innerHTML = `<span class="idx">${i}</span>${v}`;
+    d.appendChild(cell);
+  });
+  document.getElementById('tgt-val').textContent = T;
+  document.getElementById('stat-n').textContent = S.length;
+  document.getElementById('stat-t').textContent = T;
+}
+
+// ── STEP GENERATION ──
+function buildSteps() {
+  parseInput();
+  resetAll(true);
+  renderArrayDisplay();
+  document.getElementById('result-banner').className = 'result-banner';
+
+  if (mode === 'dp') buildDPSteps();
+  else buildBFSteps();
+
+  document.getElementById('step-total').textContent = steps.length;
+  setStatus('ready', `${steps.length} steps ready. Use Step or Play.`);
+  buildDPTable(); // initial empty table
+  buildComparePanel();
+  drawGrowthChart();
+  updateStats();
+}
+
+// ── DP STEPS ──
+function buildDPSteps() {
+  const n = S.length;
+  const dp = Array.from({length: n+1}, () => new Array(T+1).fill(false));
+  for (let i = 0; i <= n; i++) dp[i][0] = true;
+
+  steps = [];
+
+  // base case step
+  steps.push({
+    type: 'dp-base',
+    dp: JSON.parse(JSON.stringify(dp)),
+    explain: `<span class="hl">Base case:</span> dp[i][0] = true for all i — the empty subset always sums to 0.`,
+    pseudoLine: 'dp-l5',
+    arrHighlight: {}
+  });
+
+  for (let i = 1; i <= n; i++) {
+    for (let s = 0; s <= T; s++) {
+      // exclude
+      dp[i][s] = dp[i-1][s];
+      let reason = `Exclude <span class="hl2">S[${i-1}]=${S[i-1]}</span>: dp[${i}][${s}] = dp[${i-1}][${s}] = <span class="hl">${dp[i-1][s]}</span>`;
+      let psLine = 'dp-l9';
+      // include
+      if (s >= S[i-1] && dp[i-1][s - S[i-1]]) {
+        dp[i][s] = true;
+        reason += ` &nbsp;|&nbsp; Include: dp[${i-1}][${s}-${S[i-1]}] = dp[${i-1}][${s-S[i-1]}] = <span class="hl3">true</span> → dp[${i}][${s}] = <span class="hl3">TRUE</span>`;
+        psLine = 'dp-l12';
+      }
+      steps.push({
+        type: 'dp-fill',
+        i, s,
+        dp: JSON.parse(JSON.stringify(dp)),
+        explain: reason,
+        pseudoLine: psLine,
+        arrHighlight: { active: i-1 }
+      });
+    }
+  }
+
+  // final step
+  const result = dp[n][T];
+  const subset = result ? traceback(dp, S, T) : [];
+  steps.push({
+    type: 'dp-done',
+    dp: JSON.parse(JSON.stringify(dp)),
+    result, subset,
+    explain: result
+      ? `<span class="hl3">✓ SOLUTION FOUND!</span> dp[${n}][${T}] = true. Traceback: {${subset.join(', ')}} sums to ${T}.`
+      : `<span style="color:var(--red)">✗ NO SOLUTION.</span> dp[${n}][${T}] = false. No subset of S sums to ${T}.`,
+    pseudoLine: 'dp-l13',
+    arrHighlight: result ? { included: subset.map(v => S.indexOf(v)) } : {}
+  });
+}
+
+function traceback(dp, arr, T) {
+  let s = T, result = [];
+  const n = arr.length;
+  for (let i = n; i > 0; i--) {
+    if (!dp[i-1][s]) {
+      result.push(arr[i-1]);
+      s -= arr[i-1];
+    }
+  }
+  return result;
+}
+
+// ── BF STEPS ──
+function buildBFSteps() {
+  const n = S.length;
+  const total = 1 << n;
+  steps = [];
+  let found = false, foundMask = -1;
+
+  document.getElementById('bf-display').innerHTML = '';
+
+  for (let mask = 0; mask < total; mask++) {
+    let subset = [], sum = 0;
+    for (let j = 0; j < n; j++) {
+      if ((mask >> j) & 1) { subset.push(S[j]); sum += S[j]; }
+    }
+    const isFound = sum === T;
+    if (isFound && !found) { found = true; foundMask = mask; }
+    steps.push({
+      type: 'bf-check',
+      mask, subset, sum, isFound,
+      explain: `Subset {${subset.length ? subset.join(', ') : '∅'}} — sum = <span class="hl2">${sum}</span> ${isFound ? `== ${T} → <span class="hl3">MATCH!</span>` : `≠ ${T}`}`,
+      pseudoLine: isFound ? 'bf-l8' : 'bf-l5',
+      arrHighlight: { included: subset.map(v => S.indexOf(v)), excluded: S.map((_,i)=>i).filter(i => !((mask>>i)&1)) }
+    });
+    if (isFound) break;
+  }
+  steps.push({
+    type: 'bf-done',
+    result: found,
+    subset: found ? steps[steps.length-1].subset : [],
+    explain: found
+      ? `<span class="hl3">✓ FOUND!</span> Subset {${steps[steps.length-1].subset.join(', ')}} sums to ${T}.`
+      : `<span style="color:var(--red)">✗ Checked all ${total} subsets. None sum to ${T}.</span>`,
+    pseudoLine: found ? 'bf-l9' : 'bf-l10',
+    arrHighlight: {}
+  });
+}
+
+// ── DP TABLE RENDER ──
+function buildDPTable(dpState = null, activeI = -1, activeS = -1, pathCells = []) {
+  const n = S.length;
+  if (n === 0 || T < 0) { document.getElementById('dp-table-wrap').innerHTML = ''; return; }
+  const maxCols = Math.min(T + 1, 51); // cap at 50 columns for display
+
+  let html = '<table class="dp-table"><thead><tr><th class="row-header">i \\ s</th>';
+  for (let s = 0; s < maxCols; s++) html += `<th>${s}</th>`;
+  if (T >= 50) html += '<th style="color:var(--muted)">...</th>';
+  html += '</tr></thead><tbody>';
+
+  for (let i = 0; i <= n; i++) {
+    const label = i === 0 ? '∅' : `+${S[i-1]}`;
+    html += `<tr><th class="row-header">i=${i} ${label}</th>`;
+    for (let s = 0; s < maxCols; s++) {
+      let cls = 'dp-cell dp-false';
+      if (dpState && dpState[i] && dpState[i][s]) cls = 'dp-cell dp-true';
+      if (i === activeI && s === activeS) cls = 'dp-cell dp-active';
+      const isPath = pathCells.some(p => p[0] === i && p[1] === s);
+      if (isPath) cls = 'dp-cell dp-path';
+      const val = (dpState && dpState[i] !== undefined) ? (dpState[i][s] ? 'T' : 'F') : ' ';
+      html += `<td class="${cls}">${val}</td>`;
+    }
+    if (T >= 50) html += '<td class="dp-cell dp-false" style="color:var(--muted)">…</td>';
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  document.getElementById('dp-table-wrap').innerHTML = html;
+}
+
+// ── BF DISPLAY ──
+function renderBFNodes(upToStep) {
+  const d = document.getElementById('bf-display');
+  d.innerHTML = '';
+  for (let i = 0; i <= upToStep && i < steps.length; i++) {
+    const st = steps[i];
+    if (st.type !== 'bf-check') continue;
+    const span = document.createElement('span');
+    span.className = 'bf-node ' + (st.isFound ? 'found' : (i === upToStep ? 'active' : 'checked'));
+    span.textContent = `{${st.subset.length ? st.subset.join(',') : '∅'}}=${st.sum}`;
+    d.appendChild(span);
+  }
+  d.scrollTop = d.scrollHeight;
+}
+
+// ── APPLY STEP ──
+function applyStep(idx) {
+  if (idx < 0 || idx >= steps.length) return;
+  curStep = idx;
+  const st = steps[idx];
+
+  document.getElementById('step-cur').textContent = idx + 1;
+  document.getElementById('step-explain').innerHTML = st.explain;
+  document.getElementById('pseudo-explain').innerHTML = st.explain;
+  renderArrayDisplay(st.arrHighlight || {});
+
+  // update sum display
+  if (st.type === 'bf-check') {
+    const el = document.getElementById('cur-sum');
+    el.textContent = st.sum;
+    el.className = 'sum-val ' + (st.sum === T ? 'sum-match' : st.sum > T ? 'sum-over' : 'sum-under');
+  } else {
+    document.getElementById('cur-sum').textContent = '—';
+    document.getElementById('cur-sum').className = 'sum-val sum-under';
+  }
+
+  // DP table
+  if (mode === 'dp') {
+    const activeI = st.type === 'dp-fill' ? st.i : -1;
+    const activeS = st.type === 'dp-fill' ? st.s : -1;
+    buildDPTable(st.dp, activeI, activeS);
+  }
+
+  // BF nodes
+  if (mode === 'bf') renderBFNodes(idx);
+
+  // pseudo highlighting
+  document.querySelectorAll('.pseudo-line').forEach(l => l.classList.remove('highlighted'));
+  if (st.pseudoLine) {
+    const el = document.getElementById(st.pseudoLine);
+    if (el) { el.classList.add('highlighted'); el.scrollIntoView({block:'nearest'}); }
+  }
+
+  // result banner
+  if (st.type === 'dp-done' || st.type === 'bf-done') {
+    const banner = document.getElementById('result-banner');
+    if (st.result) {
+      banner.className = 'result-banner yes';
+      document.getElementById('result-icon').textContent = '✓';
+      document.getElementById('result-text').textContent = 'Solution Found!';
+      document.getElementById('result-subset').textContent = '  Subset: {' + st.subset.join(', ') + '} = ' + T;
+    } else {
+      banner.className = 'result-banner no';
+      document.getElementById('result-icon').textContent = '✗';
+      document.getElementById('result-text').textContent = 'No Solution Exists';
+      document.getElementById('result-subset').textContent = '';
+    }
+    setStatus(st.result ? 'done-yes' : 'done-no', st.result ? 'Solution found!' : 'No solution exists.');
+    stopPlay();
+  } else {
+    setStatus('running', `Step ${idx+1} / ${steps.length}`);
+  }
+
+  // ops counter
+  document.getElementById('stat-ops').textContent = idx + 1;
+  if (mode === 'bf') document.getElementById('stat-subsets').textContent = steps.filter((s,i2) => i2 <= idx && s.type === 'bf-check').length;
+  else document.getElementById('stat-subsets').textContent = '—';
+}
+
+// ── CONTROLS ──
+function stepForward() { if (curStep + 1 < steps.length) applyStep(curStep + 1); }
+function stepBack() { if (curStep > 0) applyStep(curStep - 1); }
+function jumpEnd() { if (steps.length) applyStep(steps.length - 1); }
+
+function playPause() {
+  if (playing) { stopPlay(); return; }
+  if (!steps.length) { buildSteps(); }
+  playing = true;
+  document.getElementById('btn-play').textContent = '⏸ Pause';
+  tick();
+}
+
+function tick() {
+  if (!playing) return;
+  if (curStep + 1 >= steps.length) { stopPlay(); return; }
+  applyStep(curStep + 1);
+  const speed = parseInt(document.getElementById('speedSlider').value);
+  const delay = Math.round(1200 / speed);
+  playTimer = setTimeout(tick, delay);
+}
+
+function stopPlay() {
+  playing = false;
+  if (playTimer) clearTimeout(playTimer);
+  document.getElementById('btn-play').textContent = '▷ Play';
+}
+
+function resetAll(keepInput = false) {
+  stopPlay();
+  steps = [];
+  curStep = -1;
+  if (!keepInput) parseInput();
+  renderArrayDisplay();
+  document.getElementById('step-cur').textContent = '0';
+  document.getElementById('step-total').textContent = '0';
+  document.getElementById('step-explain').textContent = 'Click ⚡ Build to generate steps.';
+  document.getElementById('pseudo-explain').textContent = 'Click ⚡ Build to see live pseudocode.';
+  document.getElementById('result-banner').className = 'result-banner';
+  document.getElementById('cur-sum').textContent = '—';
+  document.getElementById('cur-sum').className = 'sum-val sum-under';
+  document.getElementById('dp-table-wrap').innerHTML = '';
+  document.getElementById('bf-display').innerHTML = '<span style="color:var(--muted);font-size:0.72rem">Subsets will appear here...</span>';
+  document.querySelectorAll('.pseudo-line').forEach(l => l.classList.remove('highlighted'));
+  setStatus('idle', 'Click ⚡ Build to start.');
+  updateStats();
+}
+
+function setStatus(type, msg) {
+  const dot = document.getElementById('status-dot');
+  dot.className = 'status-dot ' + (type === 'running' ? 'running' : type === 'done-yes' ? 'done-yes' : type === 'done-no' ? 'done-no' : '');
+  document.getElementById('status-msg').textContent = msg;
+}
+
+function updateStats() {
+  parseInput();
+  document.getElementById('stat-n').textContent = S.length;
+  document.getElementById('stat-t').textContent = T;
+  document.getElementById('stat-ops').textContent = Math.max(0, curStep + 1);
+}
+
+// ── COMPARE PANEL ──
+function buildComparePanel() {
+  parseInput();
+  const n = S.length;
+
+  // BF
+  const total = 1 << n;
+  let bfOps = 0, bfResult = false, bfSubset = [];
+  const bfLines = [];
+  for (let mask = 0; mask < total; mask++) {
+    let subset = [], sum = 0;
+    for (let j = 0; j < n; j++) { if ((mask>>j)&1) { subset.push(S[j]); sum += S[j]; } }
+    bfOps++;
+    const found = sum === T;
+    bfLines.push(`<span style="color:${found?'var(--green)':'var(--muted)'}">[${mask.toString(2).padStart(n,'0')}] {${subset.length?subset.join(','):'∅'}} = ${sum}${found?' ✓':''}</span>`);
+    if (found) { bfResult = true; bfSubset = subset; break; }
+  }
+  document.getElementById('cmp-bf-stats').innerHTML = `Checked <b>${bfOps}</b> of ${total} subsets. Result: <b style="color:${bfResult?'var(--green)':'var(--red)'}">${bfResult?'YES':'NO'}</b>`;
+  document.getElementById('cmp-bf-subsets').innerHTML = bfLines.join('<br>');
+
+  // DP
+  const dp = Array.from({length:n+1}, () => new Array(T+1).fill(false));
+  for (let i = 0; i <= n; i++) dp[i][0] = true;
+  let dpOps = n + 1;
+  for (let i = 1; i <= n; i++) {
+    for (let s = 1; s <= T; s++) {
+      dp[i][s] = dp[i-1][s] || (s >= S[i-1] && dp[i-1][s-S[i-1]]);
+      dpOps++;
+    }
+  }
+  const dpResult = dp[n][T];
+  document.getElementById('cmp-dp-stats').innerHTML = `Filled <b>${dpOps}</b> cells. Result: <b style="color:${dpResult?'var(--green)':'var(--red)'}">${dpResult?'YES':'NO'}</b>`;
+  // show small dp table summary
+  let tbl = `<span style="color:var(--muted)">dp[${n}][${T}] = <b style="color:${dpResult?'var(--green)':'var(--red)'}">${dpResult?'TRUE':'FALSE'}</b></span>`;
+  document.getElementById('cmp-dp-table').innerHTML = tbl;
+}
+
+// ── GROWTH CHART ──
+function drawGrowthChart() {
+  const canvas = document.getElementById('growth-canvas');
+  const W = canvas.offsetWidth || 600;
+  const H = 200;
+  canvas.width = W * window.devicePixelRatio;
+  canvas.height = H * window.devicePixelRatio;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+  const maxN = 16, fixedT = 50;
+  const pad = { l: 50, r: 20, t: 20, b: 40 };
+  const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+
+  // BF: 2^n, DP: n*fixedT
+  const bfVals = Array.from({length:maxN}, (_,i) => Math.pow(2, i+1));
+  const dpVals = Array.from({length:maxN}, (_,i) => (i+1) * fixedT);
+  const maxVal = Math.max(...bfVals);
+
+  function xPos(i) { return pad.l + (i / (maxN - 1)) * cw; }
+  function yPos(v) { return pad.t + ch - (Math.log(v+1) / Math.log(maxVal+1)) * ch; }
+
+  // background
+  ctx.fillStyle = '#12121a';
+  ctx.fillRect(0, 0, W, H);
+
+  // grid
+  ctx.strokeStyle = '#2a2a40';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < maxN; i++) {
+    const x = xPos(i);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ch); ctx.stroke();
+  }
+
+  // BF line
+  ctx.strokeStyle = '#ff4d6d';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  bfVals.forEach((v, i) => { const x = xPos(i), y = yPos(v); i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y); });
+  ctx.stroke();
+
+  // DP line
+  ctx.strokeStyle = '#00ff9d';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  dpVals.forEach((v, i) => { const x = xPos(i), y = yPos(v); i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y); });
+  ctx.stroke();
+
+  // X-axis labels
+  ctx.fillStyle = '#6b6b90';
+  ctx.font = '10px Space Mono, monospace';
+  ctx.textAlign = 'center';
+  [1,4,8,12,16].forEach(n => {
+    ctx.fillText('n='+n, xPos(n-1), pad.t + ch + 16);
+  });
+
+  // Legend
+  ctx.fillStyle = '#ff4d6d'; ctx.fillRect(pad.l, 8, 14, 3);
+  ctx.fillStyle = '#e8e8f0'; ctx.textAlign = 'left'; ctx.font = '10px Space Mono, monospace';
+  ctx.fillText('Brute-Force O(2ⁿ)', pad.l + 18, 14);
+  ctx.fillStyle = '#00ff9d'; ctx.fillRect(pad.l + 170, 8, 14, 3);
+  ctx.fillStyle = '#e8e8f0';
+  ctx.fillText('DP O(n·T), T=50', pad.l + 188, 14);
+}
+
+// ── COLLAPSIBLE ──
+function toggleCollapse(header) {
+  header.parentElement.classList.toggle('open');
+}
+
+// initial state
+parseInput();
+renderArrayDisplay();
+drawGrowthChart();
+window.addEventListener('resize', drawGrowthChart);
+</script>
+</body>
+</html>
